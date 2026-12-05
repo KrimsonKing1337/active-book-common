@@ -4,6 +4,7 @@ import stylistic from '@stylistic/eslint-plugin';
 import typescript from '@typescript-eslint/eslint-plugin';
 import parser from '@typescript-eslint/parser';
 import importX from 'eslint-plugin-import-x';
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
 import reactHooks from 'eslint-plugin-react-hooks';
 
 import objectNewline from './rules/object-newline.js';
@@ -13,6 +14,10 @@ export const importOrder = {
   groups: ['builtin', 'external', 'internal', ['parent', 'sibling', 'index']],
   pathGroupsExcludedImportTypes: ['builtin'],
 };
+
+export const typescriptImportResolvers = (project) => [
+  createTypeScriptImportResolver({ project, noWarnOnMultipleProjects: true }),
+];
 
 export default defineConfig({
   extends: [js.configs.recommended, typescript.configs['flat/recommended']],
@@ -27,6 +32,19 @@ export default defineConfig({
     ecmaVersion: 2021,
     sourceType: 'module',
     parserOptions: { ecmaFeatures: { jsx: true } },
+  },
+  settings: {
+    'import-x/extensions': [
+      '.js',
+      '.mjs',
+      '.cjs',
+      '.jsx',
+      '.ts',
+      '.tsx',
+      '.mts',
+      '.cts',
+    ],
+    'import-x/resolver-next': typescriptImportResolvers(),
   },
   rules: {
     'import-x/order': ['error', importOrder],

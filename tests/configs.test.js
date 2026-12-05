@@ -46,7 +46,7 @@ test('TypeScript profiles retain local module resolution, targets and output pat
     assert.equal(config.options.moduleResolution, resolution, name);
     assert.equal(config.options.target, target, name);
     if (name === 'core') {
-      assert.equal(config.options.outDir, path.join(directory, 'lib'));
+      assert.equal(path.normalize(config.options.outDir), path.join(directory, 'lib'));
       assert.equal(config.options.declaration, true);
     }
   }
