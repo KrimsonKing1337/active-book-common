@@ -13,6 +13,7 @@
     "check": "node scripts/check.js check",
     "typecheck": "node scripts/check.js typecheck",
     "lint": "node scripts/check.js lint",
+    "lint:cycles": "node scripts/check.js lint:cycles",
     "lint:ts": "node scripts/check.js lint:ts",
     "lint:css": "node scripts/check.js lint:css",
     "test": "node scripts/check.js test",
@@ -47,6 +48,9 @@
         "typecheck:test"
       ],
       "lint": {
+        "cycles": [
+          "lint:cycles"
+        ],
         "ts": [
           "lint:ts:check"
         ],
@@ -102,6 +106,7 @@
     "@types/node": "^26.6.6",
     "eslint": "10.14.0",
     "jsdom": "30.1.3",
+    "oxlint": "1.96.0",
     "stylelint": "16.26.1",
     "typescript": "5.9.3",
     "vitest": "4.1.12"

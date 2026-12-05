@@ -121,7 +121,8 @@ npx playwright install chromium
 | --- | --- |
 | `npm run test:infra` | Собственные инфраструктурные тесты common |
 | `npm run typecheck` | `typecheck` и `typecheck:test` в зарегистрированных репозиториях |
-| `npm run lint` | Штатные проверки TypeScript и SCSS без исправлений |
+| `npm run lint` | Oxlint для циклов импортов, ESLint для TypeScript и Stylelint для SCSS |
+| `npm run lint:cycles` | Только проверка циклов импортов в Core и Editor |
 | `npm run test:unit` | Unit, инфраструктурные, SCSS alias и Bundler-проверки, если команды объявлены |
 | `npm run test:component` | Component-тесты editor в jsdom |
 | `npm run test:browser` | Browser suites core/editor и интеграционный production reader |
@@ -158,8 +159,10 @@ CI сейчас отсутствует. `test:ci` в editor — локальна
 | `@active-book/common/styles` | Базовые стили внутренних приложений |
 
 Потребители устанавливают `@active-book/common: file:../active-book-common`.
-Плагины конфигураций принадлежат common; исполняемые ESLint/Stylelint/Vitest остаются
-в потребителях. Подключение: [configs/README.md](configs/README.md).
+Плагины конфигураций и Oxlint принадлежат common. Потребители устанавливают ESLint,
+Stylelint и Vitest в свои зависимости. Команда `lint:cycles` использует общую
+конфигурацию `configs/linters/oxlint.jsonc` и определяет tsconfig для каждого файла.
+Подключение описано в [configs/README.md](configs/README.md).
 
 ## Согласование зависимостей
 

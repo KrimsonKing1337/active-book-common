@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createServer } from 'node:http';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -233,6 +241,35 @@ test('bad repo paths and unknown groups are errors; checks continue for availabl
   assert.equal((await f.recorded()).length, 1);
   await assert.rejects(f.run('check', ['unknown']), /Unknown check group/);
   await assert.rejects(f.run('deps-sync', ['--repo=unknown']), /Unknown repository/);
+});
+
+test('lint runs Oxlint before ESLint and Stylelint, continuing after diagnostics', async (t) => {
+  const manifest = JSON.parse(await readFile(new URL('package.json', source)));
+  const checks = { lint: manifest.activeBook.checks.lint };
+  const f = await fixture(t, { checks });
+  const directory = join(f.parent, 'first');
+  const scope = join(directory, 'node_modules', '@active-book');
+  await mkdir(scope, { recursive: true });
+  await symlink(fileURLToPath(source), join(scope, 'common'), 'junction');
+  await mkdir(join(directory, 'src'));
+  await writeFile(join(directory, 'src', 'a.ts'), "import './b';");
+  await writeFile(join(directory, 'src', 'b.ts'), "import './a';");
+  await json(join(directory, 'package.json'), {
+    scripts: {
+      'lint:cycles': 'node ./node_modules/@active-book/common/scripts/lint-cycles.js src',
+      'lint:ts:check': 'node -e "console.log(\'ESLint ran\'); process.exitCode = 2"',
+      'lint:css:check': 'node -e "console.log(\'Stylelint ran\')"',
+    },
+  });
+  await assert.rejects(f.run('check', ['lint', '--repo=first'], { npm_execpath: process.env.npm_execpath }), (error) => {
+    assert.equal(error.code, 1);
+    assert.match(error.stdout, /import\(no-cycle\)[\s\S]*ESLint ran[\s\S]*Stylelint ran/u);
+    assert.match(error.stderr, /Failed checks/u);
+    assert.match(error.stdout, /'lint:cycles'\s+│\s+1\s+│/u);
+    assert.match(error.stdout, /'lint:ts:check'\s+│\s+2\s+│/u);
+
+    return true;
+  });
 });
 
 test('init:repo copies minimal presets, preserves existing files and supports explicit force', async (t) => {
