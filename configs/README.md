@@ -29,6 +29,33 @@ export default defineConfig([
 только ignores, import aliases/pathGroups, parser project и специфичные Jest rules/tests.
 Исполняемый ESLint — локальная devDependency, согласованная с peerDependency common.
 
+## Oxlint
+
+Oxlint проверяет циклы импортов. Общая конфигурация
+[`linters/oxlint.jsonc`](linters/oxlint.jsonc) включает только `import/no-cycle`,
+исключает внешние npm-зависимости и type-only импорты и снимает ограничение
+глубины поиска. ESLint выполняет остальные проверки TypeScript.
+
+Версия Oxlint закреплена в `package.json` и lockfile Common. После `npm ci`
+в Common потребители запускают его через скрипт из установленного
+`@active-book/common`. Команда `npm run lint:cycles` в Core проверяет `src`,
+а в Editor — `apps` и `packages`.
+
+Из Common команда `npm run lint:cycles` запускает эту проверку в зарегистрированных
+репозиториях. `npm run lint` выполняет по порядку Oxlint, ESLint и Stylelint,
+продолжает после диагностических ошибок и возвращает общий ненулевой код при сбое.
+Локальная команда `npm run check` в Editor использует тот же runner в режиме
+`--local`. Этот режим берёт текущий каталог npm-скрипта, поэтому работает
+с той копией Editor, из которой запущена команда.
+
+Oxlint определяет ближайший подходящий `tsconfig.json` для каждого файла.
+Единый `--tsconfig` для Editor перекрыл бы алиасы отдельных приложений.
+В Oxlint 1.96.0 автоматическое определение может пропустить `paths`, если они
+унаследованы вместе с `include` из конфигурации в подкаталоге, а входная
+конфигурация содержит только `extends`. В Editor корневая конфигурация тестов
+наследует алиасы приложения через `tsconfig.test.json` со своим `include`.
+Этот сценарий покрыт инфраструктурным тестом. [oxc#25790](https://github.com/oxc-project/oxc/issues/25790)
+
 ## Stylelint
 
 Локальная .stylelintrc.js:

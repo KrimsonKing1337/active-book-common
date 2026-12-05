@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { basename } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { configuration, readPackage, repositories } from './common.js';
@@ -6,6 +7,7 @@ import { configuration, readPackage, repositories } from './common.js';
 const parsedArgs = parseArgs({
   allowPositionals: true,
   options: {
+    local: { type: 'boolean' },
     repo: {
       type: 'string',
       multiple: true,
@@ -25,6 +27,10 @@ const collectScripts = (checks) => {
 };
 
 try {
+  if (values.local && values.repo) {
+    throw new Error('Use either --local or --repo');
+  }
+
   let checks = configuration.checks;
 
   if (group !== 'check') {
@@ -43,7 +49,15 @@ try {
   const summary = [];
   const failures = [];
 
-  for (const repositoryCur of repositories(values.repo)) {
+  let selectedRepositories;
+  if (values.local) {
+    const directory = process.cwd();
+    selectedRepositories = [{ name: basename(directory), directory }];
+  } else {
+    selectedRepositories = repositories(values.repo);
+  }
+
+  for (const repositoryCur of selectedRepositories) {
     const { name, directory } = repositoryCur;
 
     const result = {

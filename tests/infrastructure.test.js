@@ -272,6 +272,63 @@ test('lint runs Oxlint before ESLint and Stylelint, continuing after diagnostics
   });
 });
 
+test('local lint uses the invoking copy even when Common registers another copy', async (t) => {
+  const manifest = JSON.parse(await readFile(new URL('package.json', source)));
+  const checks = { lint: manifest.activeBook.checks.lint };
+  const f = await fixture(t, { checks });
+  const registered = join(f.parent, 'first');
+  const current = join(f.parent, 'other checkout');
+  const scope = join(current, 'node_modules', '@active-book');
+  const name = 'same-editor-package';
+  await mkdir(scope, { recursive: true });
+  await symlink(f.common, join(scope, 'common'), 'junction');
+  await json(join(f.common, 'package.json'), {
+    type: 'module',
+    scripts: { lint: 'node scripts/check.js lint' },
+    activeBook: f.configuration,
+  });
+  await json(join(registered, 'package.json'), {
+    name,
+    scripts: { 'lint:cycles': 'node -e "console.log(\'Registered copy\')"' },
+  });
+  await json(join(current, 'package.json'), {
+    name,
+    scripts: {
+      check: 'node ./node_modules/@active-book/common/scripts/check.js lint --local',
+      'lint:cycles': 'node -e "console.log(\'Current Oxlint\'); process.exitCode = 1"',
+      'lint:ts:check': 'node -e "console.log(\'Current ESLint\')"',
+      'lint:css:check': 'node -e "console.log(\'Current Stylelint\')"',
+    },
+  });
+
+  const npm = process.env.npm_execpath;
+  const central = await execute(process.execPath, [
+    npm,
+    '--prefix',
+    f.common,
+    'run',
+    'lint',
+    '--',
+    '--repo=first',
+  ], { cwd: current });
+  assert.match(central.stdout, /Registered copy/u);
+  assert.doesNotMatch(central.stdout, /Current Oxlint/u);
+
+  await assert.rejects(execute(process.execPath, [npm, 'run', 'check'], { cwd: current }), (error) => {
+    assert.equal(error.code, 1);
+    assert.match(error.stdout, /Current Oxlint[\s\S]*Current ESLint[\s\S]*Current Stylelint/u);
+    assert.doesNotMatch(error.stdout, /Registered copy/u);
+    assert.match(error.stderr, /Failed checks/u);
+
+    return true;
+  });
+  await assert.rejects(f.run('check', [
+    'lint',
+    '--local',
+    '--repo=first',
+  ]), /Use either --local or --repo/u);
+});
+
 test('init:repo copies minimal presets, preserves existing files and supports explicit force', async (t) => {
   const f = await fixture(t);
   await f.run('init-repo', ['--repo=new-project']);
