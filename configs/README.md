@@ -32,14 +32,26 @@ export default defineConfig([
 ## Oxlint
 
 Oxlint проверяет циклы импортов. Общая конфигурация
-[`linters/oxlint.jsonc`](linters/oxlint.jsonc) включает только `import/no-cycle`,
+[`linters/oxlint.js`](linters/oxlint.js) включает только `import/no-cycle`,
 исключает внешние npm-зависимости и type-only импорты и снимает ограничение
 глубины поиска. ESLint выполняет остальные проверки TypeScript.
 
-Версия Oxlint закреплена в `package.json` и lockfile Common. После `npm ci`
-в Common потребители запускают его через скрипт из установленного
-`@active-book/common`. Команда `npm run lint:cycles` в Core проверяет `src`,
-а в Editor — `apps` и `packages`.
+Core и Editor устанавливают Oxlint как локальную `devDependency`. Версия
+для потребителей задана в `activeBook.devDependencies` Common и синхронизируется
+через `npm run deps:sync`. Common также устанавливает Oxlint для своих
+инфраструктурных тестов.
+
+Локальный `oxlint.config.ts` реэкспортирует конфигурацию через публичный путь:
+
+```ts
+export { default } from '@active-book/common/oxlint';
+```
+
+`npm run lint:cycles` напрямую запускает локальный Oxlint. В Core команда
+проверяет `src`, в Editor — `apps` и `packages`. Общие `ignorePatterns`
+исключают JS, JSX, MJS, CJS, MTS, CTS и файлы с именем `d.ts` относительно
+корня потребителя. Явный параметр `-c oxlint.config.ts` отключает поиск
+вложенных конфигураций.
 
 Из Common команда `npm run lint:cycles` запускает эту проверку в зарегистрированных
 репозиториях. `npm run lint` выполняет по порядку Oxlint, ESLint и Stylelint,
