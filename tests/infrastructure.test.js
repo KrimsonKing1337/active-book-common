@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createServer } from 'node:http';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -233,6 +241,92 @@ test('bad repo paths and unknown groups are errors; checks continue for availabl
   assert.equal((await f.recorded()).length, 1);
   await assert.rejects(f.run('check', ['unknown']), /Unknown check group/);
   await assert.rejects(f.run('deps-sync', ['--repo=unknown']), /Unknown repository/);
+});
+
+test('lint runs Oxlint before ESLint and Stylelint, continuing after diagnostics', async (t) => {
+  const manifest = JSON.parse(await readFile(new URL('package.json', source)));
+  const checks = { lint: manifest.activeBook.checks.lint };
+  const f = await fixture(t, { checks });
+  const directory = join(f.parent, 'first');
+  const scope = join(directory, 'node_modules', '@active-book');
+  await mkdir(scope, { recursive: true });
+  await symlink(fileURLToPath(source), join(scope, 'common'), 'junction');
+  await mkdir(join(directory, 'src'));
+  await writeFile(join(directory, 'src', 'a.ts'), "import './b';");
+  await writeFile(join(directory, 'src', 'b.ts'), "import './a';");
+  await json(join(directory, 'package.json'), {
+    scripts: {
+      'lint:cycles': 'node ./node_modules/@active-book/common/scripts/lint-cycles.js src',
+      'lint:ts:check': 'node -e "console.log(\'ESLint ran\'); process.exitCode = 2"',
+      'lint:css:check': 'node -e "console.log(\'Stylelint ran\')"',
+    },
+  });
+  await assert.rejects(f.run('check', ['lint', '--repo=first'], { npm_execpath: process.env.npm_execpath }), (error) => {
+    assert.equal(error.code, 1);
+    assert.match(error.stdout, /import\(no-cycle\)[\s\S]*ESLint ran[\s\S]*Stylelint ran/u);
+    assert.match(error.stderr, /Failed checks/u);
+    assert.match(error.stdout, /'lint:cycles'\s+│\s+1\s+│/u);
+    assert.match(error.stdout, /'lint:ts:check'\s+│\s+2\s+│/u);
+
+    return true;
+  });
+});
+
+test('local lint uses the invoking copy even when Common registers another copy', async (t) => {
+  const manifest = JSON.parse(await readFile(new URL('package.json', source)));
+  const checks = { lint: manifest.activeBook.checks.lint };
+  const f = await fixture(t, { checks });
+  const registered = join(f.parent, 'first');
+  const current = join(f.parent, 'other checkout');
+  const scope = join(current, 'node_modules', '@active-book');
+  const name = 'same-editor-package';
+  await mkdir(scope, { recursive: true });
+  await symlink(f.common, join(scope, 'common'), 'junction');
+  await json(join(f.common, 'package.json'), {
+    type: 'module',
+    scripts: { lint: 'node scripts/check.js lint' },
+    activeBook: f.configuration,
+  });
+  await json(join(registered, 'package.json'), {
+    name,
+    scripts: { 'lint:cycles': 'node -e "console.log(\'Registered copy\')"' },
+  });
+  await json(join(current, 'package.json'), {
+    name,
+    scripts: {
+      check: 'node ./node_modules/@active-book/common/scripts/check.js lint --local',
+      'lint:cycles': 'node -e "console.log(\'Current Oxlint\'); process.exitCode = 1"',
+      'lint:ts:check': 'node -e "console.log(\'Current ESLint\')"',
+      'lint:css:check': 'node -e "console.log(\'Current Stylelint\')"',
+    },
+  });
+
+  const npm = process.env.npm_execpath;
+  const central = await execute(process.execPath, [
+    npm,
+    '--prefix',
+    f.common,
+    'run',
+    'lint',
+    '--',
+    '--repo=first',
+  ], { cwd: current });
+  assert.match(central.stdout, /Registered copy/u);
+  assert.doesNotMatch(central.stdout, /Current Oxlint/u);
+
+  await assert.rejects(execute(process.execPath, [npm, 'run', 'check'], { cwd: current }), (error) => {
+    assert.equal(error.code, 1);
+    assert.match(error.stdout, /Current Oxlint[\s\S]*Current ESLint[\s\S]*Current Stylelint/u);
+    assert.doesNotMatch(error.stdout, /Registered copy/u);
+    assert.match(error.stderr, /Failed checks/u);
+
+    return true;
+  });
+  await assert.rejects(f.run('check', [
+    'lint',
+    '--local',
+    '--repo=first',
+  ]), /Use either --local or --repo/u);
 });
 
 test('init:repo copies minimal presets, preserves existing files and supports explicit force', async (t) => {

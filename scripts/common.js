@@ -14,11 +14,12 @@ export const readPackage = (directory) => {
 export const configuration = readPackage(root).activeBook;
 
 export const repositories = (names) => {
-  const selected = names?.flatMap((name) => name.split(','));
+  const selected = names?.flatMap((cur) => cur.split(','));
+  const selectedSafe = selected ?? [];
 
-  for (const name of selected ?? []) {
-    if (!Object.hasOwn(configuration.repositories, name)) {
-      throw new Error(`Unknown repository: ${name}`);
+  for (const nameCur of selectedSafe) {
+    if (!Object.hasOwn(configuration.repositories, nameCur)) {
+      throw new Error(`Unknown repository: ${nameCur}`);
     }
   }
 

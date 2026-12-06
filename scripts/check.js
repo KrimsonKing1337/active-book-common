@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { basename } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { configuration, readPackage, repositories } from './common.js';
@@ -6,6 +7,7 @@ import { configuration, readPackage, repositories } from './common.js';
 const parsedArgs = parseArgs({
   allowPositionals: true,
   options: {
+    local: { type: 'boolean' },
     repo: {
       type: 'string',
       multiple: true,
@@ -25,6 +27,10 @@ const collectScripts = (checks) => {
 };
 
 try {
+  if (values.local && values.repo) {
+    throw new Error('Use either --local or --repo');
+  }
+
   let checks = configuration.checks;
 
   if (group !== 'check') {
@@ -43,7 +49,18 @@ try {
   const summary = [];
   const failures = [];
 
-  for (const repositoryCur of repositories(values.repo)) {
+  let selectedRepositories;
+
+  if (values.local) {
+    const directory = process.cwd();
+    const name = basename(directory);
+
+    selectedRepositories = [{ name, directory }];
+  } else {
+    selectedRepositories = repositories(values.repo);
+  }
+
+  for (const repositoryCur of selectedRepositories) {
     const { name, directory } = repositoryCur;
 
     const result = {
@@ -87,10 +104,18 @@ try {
       console.log(`[${name}] ${scriptCur}`);
 
       try {
-        execFileSync(process.execPath, [process.env.npm_execpath, 'run', scriptCur], {
+        const args = [
+          process.env.npm_execpath,
+          'run',
+          scriptCur,
+        ];
+
+        const options = {
           cwd: directory,
           stdio: 'inherit',
-        });
+        };
+
+        execFileSync(process.execPath, args, options);
 
         result.passed++;
       } catch (error) {
