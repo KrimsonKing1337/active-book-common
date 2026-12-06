@@ -50,9 +50,12 @@ try {
   const failures = [];
 
   let selectedRepositories;
+
   if (values.local) {
     const directory = process.cwd();
-    selectedRepositories = [{ name: basename(directory), directory }];
+    const name = basename(directory);
+
+    selectedRepositories = [{ name, directory }];
   } else {
     selectedRepositories = repositories(values.repo);
   }
@@ -101,10 +104,18 @@ try {
       console.log(`[${name}] ${scriptCur}`);
 
       try {
-        execFileSync(process.execPath, [process.env.npm_execpath, 'run', scriptCur], {
+        const args = [
+          process.env.npm_execpath,
+          'run',
+          scriptCur,
+        ];
+
+        const options = {
           cwd: directory,
           stdio: 'inherit',
-        });
+        };
+
+        execFileSync(process.execPath, args, options);
 
         result.passed++;
       } catch (error) {

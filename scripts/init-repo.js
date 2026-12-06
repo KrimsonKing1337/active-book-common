@@ -16,16 +16,24 @@ const { values } = parseArgs({
   },
 });
 
-const files = ['.editorconfig', '.gitignore', 'AGENTS.md'];
+const files = [
+  '.editorconfig',
+  '.gitignore',
+  'AGENTS.md',
+];
 
 try {
   const name = values.repo;
 
-  if (!name || basename(name) !== name || name === '.' || name === '..') {
+  const nameIsNotValid = !name || basename(name) !== name;
+  const nameWithDots = name === '.' || name === '..';
+
+  if (nameIsNotValid || nameWithDots) {
     throw new Error('Use --repo <repository-name>');
   }
 
-  const directory = resolve(root, configuration.repositories[name] || `../${name}`);
+  const path = configuration.repositories[name] || `../${name}`;
+  const directory = resolve(root, path);
 
   mkdirSync(directory, { recursive: true });
 

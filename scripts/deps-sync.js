@@ -143,15 +143,17 @@ try {
           ...workspaceArgs,
         ];
 
+        const options = {
+          cwd: directory,
+          stdio: 'inherit',
+        };
+
         const messageName = `[${location}] ${sectionCur}`;
         const updatesJointed = updates.join(' ');
 
         console.log(`${messageName}: ${updatesJointed}`);
 
-        execFileSync(process.execPath, args, {
-          cwd: directory,
-          stdio: 'inherit',
-        });
+        execFileSync(process.execPath, args, options);
 
         installations++;
       }
