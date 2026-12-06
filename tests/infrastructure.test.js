@@ -16,6 +16,8 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { test } from 'node:test';
 
+import { installOxlintFixture, lintCyclesCommand } from './fixtures/oxlint.js';
+
 const execute = promisify(execFile);
 const source = new URL('../', import.meta.url);
 
@@ -248,19 +250,17 @@ test('lint runs Oxlint before ESLint and Stylelint, continuing after diagnostics
   const checks = { lint: manifest.activeBook.checks.lint };
   const f = await fixture(t, { checks });
   const directory = join(f.parent, 'first');
-  const scope = join(directory, 'node_modules', '@active-book');
-  await mkdir(scope, { recursive: true });
-  await symlink(fileURLToPath(source), join(scope, 'common'), 'junction');
   await mkdir(join(directory, 'src'));
   await writeFile(join(directory, 'src', 'a.ts'), "import './b';");
   await writeFile(join(directory, 'src', 'b.ts'), "import './a';");
   await json(join(directory, 'package.json'), {
     scripts: {
-      'lint:cycles': 'node ./node_modules/@active-book/common/scripts/lint-cycles.js src',
+      'lint:cycles': lintCyclesCommand + ' src',
       'lint:ts:check': 'node -e "console.log(\'ESLint ran\'); process.exitCode = 2"',
       'lint:css:check': 'node -e "console.log(\'Stylelint ran\')"',
     },
   });
+  await installOxlintFixture(directory);
   await assert.rejects(f.run('check', ['lint', '--repo=first'], { npm_execpath: process.env.npm_execpath }), (error) => {
     assert.equal(error.code, 1);
     assert.match(error.stdout, /import\(no-cycle\)[\s\S]*ESLint ran[\s\S]*Stylelint ran/u);

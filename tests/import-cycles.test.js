@@ -4,20 +4,17 @@ import {
   mkdir,
   mkdtemp,
   rm,
-  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 import { editorFiles, runtimeFiles } from './fixtures/import-cycles.js';
+import { installOxlintFixture, lintCyclesCommand } from './fixtures/oxlint.js';
 
 const execute = promisify(execFile);
-const common = fileURLToPath(new URL('../', import.meta.url));
-const cyclesCommand = 'node ./node_modules/@active-book/common/scripts/lint-cycles.js';
 
 const createFixture = async (testContext) => {
   const directory = await mkdtemp(path.join(tmpdir(), 'active book cycles-'));
@@ -36,20 +33,6 @@ const writeFiles = async (directory, files) => {
 };
 
 const runNpm = (cwd, args) => execute(process.execPath, [process.env.npm_execpath, ...args], { cwd });
-
-const installLocalPackages = (directory) => runNpm(directory, [
-  'install',
-  '--offline',
-  '--no-audit',
-  '--no-fund',
-  '--ignore-scripts',
-]);
-
-const linkCommon = async (directory) => {
-  const scope = path.join(directory, 'node_modules', '@active-book');
-  await mkdir(scope, { recursive: true });
-  await symlink(common, path.join(scope, 'common'), 'junction');
-};
 
 const assertCycles = async ({ directory, cycles, files, anchors = cycles.flat() }) => {
   const invocation = runNpm(directory, [
@@ -91,10 +74,10 @@ const assertCycles = async ({ directory, cycles, files, anchors = cycles.flat() 
 test('lint:cycles reports runtime chains and ignores type-only, external and acyclic paths', async (t) => {
   const directory = await createFixture(t);
   await writeFiles(directory, {
-    ...runtimeFiles,
-    'package.json': { scripts: { 'lint:cycles': cyclesCommand + ' src' } },
+    'package.json': { scripts: { 'lint:cycles': lintCyclesCommand + ' src' } },
   });
-  await linkCommon(directory);
+  await installOxlintFixture(directory);
+  await writeFiles(directory, runtimeFiles);
   await assertCycles({
     directory,
     files: 24,
@@ -123,11 +106,10 @@ test('lint:cycles discovers per-app and inherited test tsconfigs, and follows wo
     'package.json': {
       private: true,
       workspaces: ['apps/*', 'packages/*'],
-      scripts: { 'lint:cycles': cyclesCommand + ' apps packages tests' },
+      scripts: { 'lint:cycles': lintCyclesCommand + ' apps packages tests' },
     },
   });
-  await installLocalPackages(directory);
-  await linkCommon(directory);
+  await installOxlintFixture(directory);
   await assertCycles({
     directory,
     files: 16,
@@ -151,14 +133,13 @@ test('lint:cycles follows npm file: links to sibling packages', async (t) => {
       name: '@fixture/consumer',
       exports: './src/index.ts',
       dependencies: { [provider]: 'file:../provider' },
-      scripts: { 'lint:cycles': cyclesCommand + ' src' },
+      scripts: { 'lint:cycles': lintCyclesCommand + ' src' },
     },
     'consumer/src/index.ts': "import '@fixture/provider';",
     'provider/package.json': { name: provider, exports: './src/index.ts' },
     'provider/src/index.ts': "import '../../consumer/src/index';",
   });
-  await installLocalPackages(directory);
-  await linkCommon(directory);
+  await installOxlintFixture(directory);
   await assertCycles({
     directory,
     files: 1,

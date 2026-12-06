@@ -1,4 +1,5 @@
 export const runtimeFiles = {
+  'src/direct/.oxlintrc.json': { rules: { 'import/no-cycle': 'off' } },
   'src/direct/a.ts': "import './b.js';",
   'src/direct/b.ts': "import './a';",
   'src/indirect/a.ts': "import './b';",
@@ -24,6 +25,7 @@ export const runtimeFiles = {
   'src/local/feature/Button/index.ts': 'export const Button = 1;',
   'src/ignored/a.js': "import './b.jsx';",
   'src/ignored/b.jsx': "import './a.js';",
+  'src/ignored/d.ts': 'export declare const ignored: number;',
   'src/external/main.ts': "import 'external-loop'; export const main = 1;",
   'node_modules/external-loop/package.json': { type: 'module', exports: './index.js' },
   'node_modules/external-loop/index.js': "export * from '../../src/external/main.ts';",

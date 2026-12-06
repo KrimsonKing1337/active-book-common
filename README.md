@@ -159,15 +159,16 @@ CI сейчас отсутствует. `test:ci` в editor — локальна
 | `@active-book/common/styles` | Базовые стили внутренних приложений |
 
 Потребители устанавливают `@active-book/common: file:../active-book-common`.
-Плагины конфигураций и Oxlint принадлежат common. Потребители устанавливают ESLint,
-Stylelint и Vitest в свои зависимости. Команда `lint:cycles` использует общую
-конфигурацию `configs/linters/oxlint.jsonc` и определяет tsconfig для каждого файла.
+Плагины конфигураций принадлежат common. Потребители устанавливают ESLint,
+Stylelint и Vitest в свои зависимости. Core и Editor также устанавливают Oxlint
+в локальные `devDependencies` и запускают его командой `npm run lint:cycles`.
+Локальные `.oxlintrc.json` наследуют общую конфигурацию Common.
 Подключение описано в [configs/README.md](configs/README.md).
 
 ## Согласование зависимостей
 
 `activeBook` в `package.json` регистрирует соседние репозитории и ожидаемые версии
-в `dependencies` и `devDependencies`. Команды для осознанного обновления:
+в `dependencies` и `devDependencies`, включая версию Oxlint. Команды для осознанного обновления:
 
 ```sh
 npm run deps:sync

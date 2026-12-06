@@ -36,10 +36,23 @@ Oxlint проверяет циклы импортов. Общая конфигу
 исключает внешние npm-зависимости и type-only импорты и снимает ограничение
 глубины поиска. ESLint выполняет остальные проверки TypeScript.
 
-Версия Oxlint закреплена в `package.json` и lockfile Common. После `npm ci`
-в Common потребители запускают его через скрипт из установленного
-`@active-book/common`. Команда `npm run lint:cycles` в Core проверяет `src`,
-а в Editor — `apps` и `packages`.
+Core и Editor устанавливают Oxlint как локальную `devDependency`. Версия
+для потребителей задана в `activeBook.devDependencies` Common и синхронизируется
+через `npm run deps:sync`. Common также устанавливает Oxlint для своих
+инфраструктурных тестов.
+
+Локальный `.oxlintrc.json` наследует общую конфигурацию через установленный пакет:
+
+```json
+{
+  "extends": ["./node_modules/@active-book/common/configs/linters/oxlint.jsonc"]
+}
+```
+
+`npm run lint:cycles` напрямую запускает локальный Oxlint. В Core команда
+проверяет `src`, в Editor — `apps` и `packages`. Параметры команды сохраняют
+исключения для JS, JSX, MJS, CJS, MTS, CTS и файлов с именем `d.ts`.
+`--disable-nested-config` оставляет в силе корневую конфигурацию.
 
 Из Common команда `npm run lint:cycles` запускает эту проверку в зарегистрированных
 репозиториях. `npm run lint` выполняет по порядку Oxlint, ESLint и Stylelint,
