@@ -78,6 +78,7 @@
   },
   "exports": {
     "./eslint": "./configs/linters/eslint.js",
+    "./oxlint": "./configs/linters/oxlint.js",
     "./stylelint": "./configs/linters/stylelint.js",
     "./tsconfig.base.json": "./configs/tsconfig/base.json",
     "./tsconfig.library.json": "./configs/tsconfig/library.json",

@@ -151,6 +151,7 @@ CI сейчас отсутствует. `test:ci` в editor — локальна
 | Export | Назначение |
 | --- | --- |
 | `@active-book/common/eslint` | Flat config, parser, плагины, правила TS/JSX/hooks и `importOrder` |
+| `@active-book/common/oxlint` | Проверка циклов импортов через `import/no-cycle` |
 | `@active-book/common/stylelint` | SCSS и порядок CSS-свойств |
 | `@active-book/common/tsconfig.base.json` | Строгая типизация и регистр имён файлов |
 | `@active-book/common/tsconfig.library.json` | Компиляция библиотеки core |
@@ -162,7 +163,7 @@ CI сейчас отсутствует. `test:ci` в editor — локальна
 Плагины конфигураций принадлежат common. Потребители устанавливают ESLint,
 Stylelint и Vitest в свои зависимости. Core и Editor также устанавливают Oxlint
 в локальные `devDependencies` и запускают его командой `npm run lint:cycles`.
-Локальные `.oxlintrc.json` наследуют общую конфигурацию Common.
+Локальные `oxlint.config.ts` реэкспортируют конфигурацию Common.
 Подключение описано в [configs/README.md](configs/README.md).
 
 ## Согласование зависимостей

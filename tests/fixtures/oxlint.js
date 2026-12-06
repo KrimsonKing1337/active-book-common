@@ -7,11 +7,7 @@ import { promisify } from 'node:util';
 const execute = promisify(execFile);
 const common = fileURLToPath(new URL('../../', import.meta.url));
 
-export const lintCyclesCommand = [
-  'oxlint --disable-nested-config',
-  '--ignore-pattern "**/*.{js,jsx,mjs,cjs,mts,cts}"',
-  '--ignore-pattern "**/d.ts"',
-].join(' ');
+export const lintCyclesCommand = 'oxlint -c oxlint.config.ts';
 
 export const installOxlintFixture = async (directory) => {
   const packagePath = join(common, 'node_modules', 'oxlint');
@@ -31,6 +27,6 @@ export const installOxlintFixture = async (directory) => {
   await mkdir(scope, { recursive: true });
   await symlink(common, join(scope, 'common'), 'junction');
 
-  const config = { extends: ['./node_modules/@active-book/common/configs/linters/oxlint.jsonc'] };
-  await writeFile(join(directory, '.oxlintrc.json'), JSON.stringify(config));
+  const config = "export { default } from '@active-book/common/oxlint';\n";
+  await writeFile(join(directory, 'oxlint.config.ts'), config);
 };
