@@ -1,7 +1,7 @@
 # ActiveBook: общая инфраструктура
 
 `@active-book/common` — приватный ESM-пакет общих конфигураций TypeScript, ESLint,
-Stylelint, Vitest и базовых стилей. Скрипты запускают проверки соседних репозиториев
+Oxlint, Stylelint, Vitest и базовых стилей. Скрипты запускают проверки соседних репозиториев
 и согласуют уже объявленные зависимости. Runtime книги в этот пакет не входит.
 
 ActiveBook — разрабатываемый комплект для создания и чтения иллюстрированных историй
@@ -79,41 +79,19 @@ Dev-сервер работает до Ctrl+C; следующие команды
 до установки/запуска editor соберите core. Его `exports` указывают в `lib/src/`.
 Один `npm ci` в editor не создаёт отсутствующий `lib/` соседнего ядра.
 
-Редактор содержит зависимость `@active-book/core: file:../active-book-core`.
-После изменения core выполните `npm run core:build` в editor и перезапустите Vite.
-Повторная установка архива не требуется. `npm run core:package` только собирает и
-упаковывает core, не заменяя локальную зависимость и не повышая версию.
+Пересборка связанного Core и отдельная проверка его архива описаны
+в разделе [«Как подключено ядро»](https://github.com/KrimsonKing1337/active-book-editor/blob/main/README.md#как-подключено-ядро).
 
 ## Сборка production reader
 
-Из корня editor:
-
-```sh
-npm run build:editor
-npm run build:book
-npm run preview
-```
-
-`build:editor` собирает интерфейс редактора в `apps/editor/dist/`.
-`build:book` собирает зафиксированную демонстрационную книгу `example-book/` в `dist-book/`.
-Её демонстрационный TGZ с компонентом уже находится в Git, собирать пятый репозиторий не нужно.
-`preview` обслуживает именно `dist-book/`, обычно на `http://localhost:4173`.
-Открывать reader через `file://` нельзя: ему нужны HTTP-загрузка модулей, медиа и WASM.
+Команды сборки редактора, демонстрационной книги и локального предпросмотра
+приведены в разделе [«Проекты и сборка reader»](https://github.com/KrimsonKing1337/active-book-editor/blob/main/README.md#проекты-и-сборка-reader).
 
 ## Проверки
 
-Установка и сборка выше должны быть завершены до общих проверок: тесты конфигураций
-common читают соседние репозитории. Для browser suites установите Chromium из editor:
-
-```sh
-cd ../active-book-editor
-npx playwright install chromium
-```
-
-На Linux для установки системных библиотек Playwright при необходимости используется
-`npx playwright install --with-deps chromium` (может потребовать административных прав).
-Можно выбрать уже установленный Chromium переменной `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`;
-пути и примеры для PowerShell приведены в README редактора. jsdom не заменяет browser suites.
+Перед общими проверками завершите установку и сборку выше. Тесты конфигураций
+Common читают соседние репозитории. Для браузерных наборов
+[подготовьте Chromium](https://github.com/KrimsonKing1337/active-book-editor/blob/main/README.md#проверки).
 
 Команды common запускаются **через npm** из его каталога:
 
@@ -122,12 +100,13 @@ npx playwright install chromium
 | `npm run test:infra` | Собственные инфраструктурные тесты common |
 | `npm run typecheck` | `typecheck` и `typecheck:test` в зарегистрированных репозиториях |
 | `npm run lint` | Oxlint для циклов импортов, ESLint для TypeScript и Stylelint для SCSS |
-| `npm run lint:cycles` | Только проверка циклов импортов в Core и Editor |
+| `npm run lint:cycles` | Проверка циклов импортов в Core и Editor |
+| `npm run lint:ts` / `npm run lint:css` | Соответствующие локальные команды `:check` без автоматических исправлений |
 | `npm run test:unit` | Unit, инфраструктурные, SCSS alias и Bundler-проверки, если команды объявлены |
 | `npm run test:component` | Component-тесты editor в jsdom |
-| `npm run test:browser` | Browser suites core/editor и интеграционный production reader |
-| `npm test` | Все группы тестов, включая браузер |
-| `npm run check` | Все группы проверок, включая линтеры и браузер |
+| `npm run test:browser` | Объявленные `test:browser` и `test:runtime` |
+| `npm test` | Все зарегистрированные группы тестов из `activeBook.checks.test` |
+| `npm run check` | Зарегистрированные проверки типов, линтеров и тестов из `activeBook.checks` |
 
 Группы можно ограничить репозиториями:
 
@@ -141,10 +120,11 @@ Runner сохраняет порядок types → core → editor, пропус
 продолжает после ошибок и в конце возвращает ненулевой код при сбое.
 Он не устанавливает зависимости. Не запускайте общую группу параллельно с её подгруппами.
 
-CI сейчас отсутствует. `test:ci` в editor — локальная команда отчётов, а не настроенный CI.
-Есть известные нарушения ESLint и геометрический browser-тест editor; полная группа
-`check` поэтому может завершаться ошибкой. Они не блокируют установку и запуск.
-Исправление и расширение линтеров вынесены за пределы подготовки к просмотру.
+`check` и `npm test` в Common не включают собственный `test:infra` и отдельные
+интеграционные наборы Editor для медиа и TGZ. Их охват описан
+в [разделе проверок Editor](https://github.com/KrimsonKing1337/active-book-editor/blob/main/README.md#проверки).
+Общий `check` также не вызывает `build:editor` и `build:book` напрямую.
+В Editor `test:ci` формирует локальные отчёты. Автоматический CI пока не настроен.
 
 ## Общие конфигурации
 
@@ -160,11 +140,9 @@ CI сейчас отсутствует. `test:ci` в editor — локальна
 | `@active-book/common/styles` | Базовые стили внутренних приложений |
 
 Потребители устанавливают `@active-book/common: file:../active-book-common`.
-Плагины конфигураций принадлежат common. Потребители устанавливают ESLint,
-Stylelint и Vitest в свои зависимости. Core и Editor также устанавливают Oxlint
-в локальные `devDependencies` и запускают его командой `npm run lint:cycles`.
-Локальные `oxlint.config.ts` реэкспортируют конфигурацию Common.
-Подключение описано в [configs/README.md](configs/README.md).
+Плагины конфигураций принадлежат Common. Потребители устанавливают исполняемые
+инструменты, которые используют в своих командах. Подключение профилей описано
+в [configs/README.md](configs/README.md).
 
 ## Согласование зависимостей
 
@@ -196,7 +174,7 @@ npm run deps:sync -- --repo active-book-editor
 Правила разработки: [CODING_CONVENTIONS.md](CODING_CONVENTIONS.md).
 Инструкции для агентов: [AGENTS.md](AGENTS.md).
 
-## Проверенная установка
+## Отчёт о проверке установки
 
-[Отчёт о свежих GitHub-клонах, точных версиях, командах и результатах](docs/setup-verification.md).
-В нём отдельно указаны устранённые блокеры установки и оставшиеся известные ошибки проверок.
+[Результаты проверки свежих GitHub-клонов от 17 ноября 2026 года](docs/setup-verification.md)
+относятся к указанным в отчёте ревизиям.
