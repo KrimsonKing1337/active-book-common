@@ -24,17 +24,22 @@ export default defineConfig([
 ]);
 ```
 
-В common находятся eslint:recommended, TypeScript recommended, parser, общие plugins,
-язык, форматирование, JSX/hooks и общие группы import-x/order. В core/editor остаются
-только ignores, import aliases/pathGroups, parser project и специфичные Jest rules/tests.
-Исполняемый ESLint — локальная devDependency, согласованная с peerDependency common.
+Common задаёт рекомендованные правила ESLint и TypeScript ESLint, парсер, общие
+плагины, форматирование, JSX/Hooks и группы `import-x/order`. Core и Editor
+добавляют исключения и группы импортов для локальных алиасов. Core также
+подключает правила Jest. ESLint разбирает TypeScript без `parserOptions.project`.
+Проверки типов выполняют команды `typecheck` и `typecheck:test`.
+Исполняемый ESLint — локальная devDependency, согласованная с peerDependency Common.
+
+Штатный `lint:ts:check` проверяет TS/TSX в `src` Core и в `apps` и `packages`
+Editor. Корневые `tests/` Core и Editor и JS-скрипты в эту проверку не входят.
 
 ## Oxlint
 
 Oxlint проверяет циклы импортов. Общая конфигурация
 [`linters/oxlint.js`](linters/oxlint.js) включает только `import/no-cycle`,
 исключает внешние npm-зависимости и type-only импорты и снимает ограничение
-глубины поиска. ESLint выполняет остальные проверки TypeScript.
+глубины поиска. ESLint выполняет остальные настроенные проверки TS/TSX.
 
 Core и Editor устанавливают Oxlint как локальную `devDependency`. Версия
 для потребителей задана в `activeBook.devDependencies` Common и синхронизируется

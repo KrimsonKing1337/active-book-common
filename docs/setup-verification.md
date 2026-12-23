@@ -1,5 +1,12 @@
 # Проверка установки и интеграции ActiveBook
 
+> Исторический отчёт. Команды и результаты ниже относятся к указанным ревизиям.
+> Порядок работы на текущих ветках описан в [README Common](../README.md).
+> Прежний сбой контура и ошибки штатного ESLint проверялись повторно в
+> [Core #83](https://github.com/KrimsonKing1337/active-book-core/pull/83),
+> [Core #90](https://github.com/KrimsonKing1337/active-book-core/pull/90)
+> и [Editor #107](https://github.com/KrimsonKing1337/active-book-editor/pull/107).
+
 Проверено 17.11.2026 в Linux (Debian 13), Node.js **v24.19.0**, npm **11.9.0**,
 настоящий **Chromium 154.0.8037.57** (`/usr/bin/chromium`). jsdom использовался только
 для отдельного component-набора, не вместо browser-проверок.
