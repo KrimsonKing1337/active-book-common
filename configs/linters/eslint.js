@@ -60,15 +60,6 @@ export default defineConfig({
       },
     ],
 
-    'max-lines': [
-      'warn',
-      {
-        max: 150,
-        skipBlankLines: true,
-        skipComments: true,
-      },
-    ],
-
     '@stylistic/array-bracket-newline': ['error', {
       minItems: 3,
       multiline: true,
