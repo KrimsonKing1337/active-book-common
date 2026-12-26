@@ -37,6 +37,21 @@ test('arrays of three or more elements get brackets and elements on separate lin
   assert.match(result.output, /\[\s*\n\s*1,\s*\n\s*2,\s*\n\s*3\s*\n\s*\]/);
 });
 
+test('arrays with a multiline element expand their brackets even below three elements', () => {
+  const sources = [
+    'const values = [{\n  name: "test",\n}];',
+    'const values = [{\n  name: "test",\n}, other];',
+  ];
+
+  for (const source of sources) {
+    const result = verifyAndFix(source);
+
+    assert.deepEqual(result.messages, []);
+    assert.match(result.output, /\[\s*\n\s*\{/);
+    assert.match(result.output, /\n\s*\];$/);
+  }
+});
+
 test('array destructuring of three or more elements gets the same layout', () => {
   const result = verifyAndFix('const [first, second, third] = values;');
 

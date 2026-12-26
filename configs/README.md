@@ -31,32 +31,47 @@ Common задаёт рекомендованные правила ESLint и Type
 Проверки типов выполняют команды `typecheck` и `typecheck:test`.
 Исполняемый ESLint — локальная devDependency, согласованная с peerDependency Common.
 
-Штатный `lint:ts:check` проверяет TS/TSX в `src` Core и в `apps` и `packages`
-Editor. Корневые `tests/` Core и Editor и JS-скрипты в эту проверку не входят.
+Штатный `lint:ts:check` проверяет TS/TSX в `src/` и `tests/` Core, а также
+в `apps/`, `packages/` и `tests/` Editor. Сценарии и вспомогательные файлы
+в `tests/` проверяются и на JavaScript. В Core это `.js`, в Editor — `.js`
+и `.mjs`. Конфигурационные тесты запускаются один раз через `test:scripts`,
+в том числе из общей группы `check` в Common.
+
+`lint:ts` и `lint:css` вызывают соответствующие команды `:check` с `--fix`.
+Хуки `lint-staged` применяют исправления к подготовленным файлам в тех же
+каталогах и с теми же расширениями. Настройки линтеров исключают результаты
+сборки, отчёты и отдельно поставляемую тестовую библиотеку Editor.
+
+Корневые конфигурации и каталог `scripts/` используют разные среды и способы
+загрузки модулей. Штатные маски их не охватывают. Для изменений таких файлов
+используйте подходящую проверку синтаксиса, типов или конфигурации и запускайте
+команду, которая их загружает. Конфигурации Vite внутри рабочих пакетов Editor
+попадают под его маски.
 
 ## Oxlint
 
 Oxlint проверяет циклы импортов. Общая конфигурация
 [`linters/oxlint.js`](linters/oxlint.js) включает только `import/no-cycle`,
 исключает внешние npm-зависимости и type-only импорты и снимает ограничение
-глубины поиска. ESLint выполняет остальные настроенные проверки TS/TSX.
+глубины поиска. ESLint выполняет остальные настроенные проверки JS/TS.
 
 Core и Editor устанавливают Oxlint как локальную `devDependency`. Версия
 для потребителей задана в `activeBook.devDependencies` Common и синхронизируется
 через `npm run deps:sync`. Common также устанавливает Oxlint для своих
 инфраструктурных тестов.
 
-Локальный `oxlint.config.ts` реэкспортирует конфигурацию через публичный путь:
+Локальный `oxlint.config.ts` использует общую конфигурацию через публичный путь
+и при необходимости дополняет пути исключений.
 
 ```ts
 export { default } from '@active-book/common/oxlint';
 ```
 
 `npm run lint:cycles` напрямую запускает локальный Oxlint. В Core команда
-проверяет `src`, в Editor — `apps` и `packages`. Общие `ignorePatterns`
-исключают JS, JSX, MJS, CJS, MTS, CTS и файлы с именем `d.ts` относительно
-корня потребителя. Явный параметр `-c oxlint.config.ts` отключает поиск
-вложенных конфигураций.
+проверяет `src` и `tests`, в Editor — `apps`, `packages` и `tests`.
+Проверяются разрешаемые импорты JavaScript и TypeScript. Результаты сборки,
+отчёты и отдельные внешние артефакты исключены. Явный параметр
+`-c oxlint.config.ts` отключает поиск вложенных конфигураций.
 
 Из Common команда `npm run lint:cycles` запускает эту проверку в зарегистрированных
 репозиториях. `npm run lint` выполняет по порядку Oxlint, ESLint и Stylelint,
@@ -81,7 +96,8 @@ Oxlint определяет ближайший подходящий `tsconfig.js
 export { default } from '@active-book/common/stylelint';
 ```
 
-Общие SCSS rules и весь style-order используются из одного места. Extends/plugins
+Stylelint проверяет CSS и SCSS в тех же каталогах, что и ESLint.
+Общие правила для стилей и порядок свойств используются из одного места. Extends/plugins
 разрешаются через createRequire относительно common; локальным repos не нужны копии
 плагинов или config/styles/config-order. Локальные дополнительные rules можно добавить
 обычным Stylelint extends.

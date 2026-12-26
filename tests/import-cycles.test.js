@@ -80,7 +80,7 @@ test('lint:cycles reports runtime chains and ignores type-only, external and acy
   await writeFiles(directory, runtimeFiles);
   await assertCycles({
     directory,
-    files: 24,
+    files: 26,
     cycles: [
       ['src/direct/a.ts', 'src/direct/b.ts'],
       [
@@ -90,6 +90,7 @@ test('lint:cycles reports runtime chains and ignores type-only, external and acy
       ],
       ['src/barrel/a.ts', 'src/barrel/feature/index.ts'],
       ['src/alias/a.ts', 'src/alias/b.ts'],
+      ['src/javascript/a.js', 'src/javascript/b.jsx'],
       [
         'src/mixed/Panel.tsx',
         'src/mixed/Toolbar/index.ts',
