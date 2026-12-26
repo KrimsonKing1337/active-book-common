@@ -7,7 +7,16 @@ import { defineConfig } from 'oxlint';
 export default defineConfig({
   plugins: ['import'],
   categories: { correctness: 'off' },
-  ignorePatterns: ['**/*.{js,jsx,mjs,cjs,mts,cts}', '**/d.ts'],
+  ignorePatterns: [
+    '**/d.ts',
+    '**/lib/**',
+    '**/dist/**',
+    '**/dist-book/**',
+    '**/coverage/**',
+    '**/test-results/**',
+    '**/.active-book-build/**',
+    '**/.active-book-temp/**',
+  ],
   rules: {
     'import/no-cycle': ['error', { ignoreExternal: true, ignoreTypes: true }],
   },
