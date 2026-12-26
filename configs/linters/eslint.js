@@ -6,6 +6,7 @@ import parser from '@typescript-eslint/parser';
 import importX from 'eslint-plugin-import-x';
 import reactHooks from 'eslint-plugin-react-hooks';
 
+import { jsxLayoutRules } from './rules/jsx-layout.js';
 import objectNewline from './rules/object-newline.js';
 
 export const importOrder = {
@@ -21,6 +22,7 @@ export default defineConfig({
     '@stylistic': stylistic,
     'react-hooks': reactHooks,
     'object-newline': objectNewline,
+    'active-book-jsx': { rules: jsxLayoutRules(stylistic.rules) },
   },
   languageOptions: {
     parser,
@@ -103,12 +105,18 @@ export default defineConfig({
       },
     ],
 
-    '@stylistic/jsx-newline': ['error', {
-      prevent: true,
-      allowMultilines: true,
-    }],
-
-    '@stylistic/jsx-closing-tag-location': 'warn',
+    'active-book-jsx/child-boundaries': 'error',
+    'active-book-jsx/conditional-render': 'error',
+    'active-book-jsx/inline-handler': 'error',
+    'active-book-jsx/handler-group': 'error',
+    'active-book-jsx/sibling-spacing': [
+      'error',
+      {
+        prevent: true,
+        allowMultilines: true,
+      },
+    ],
+    'active-book-jsx/closing-tag-location': ['warn', 'line-aligned'],
     '@stylistic/jsx-first-prop-new-line': ['error', 'multiline'],
     '@stylistic/jsx-curly-brace-presence': ['error', 'never'],
     '@stylistic/jsx-self-closing-comp': 'error',
