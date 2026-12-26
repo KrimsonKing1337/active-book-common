@@ -130,6 +130,8 @@ test('preserves significant JSX whitespace, including inside InteractiveText', a
     'export const view = <p>Hello <em>there</em> world</p>;',
     'export const view = <p>Hello <em>\n  there </em> world</p>;',
     'export const view = <pre>\n  Exact spacing </pre>;',
+    'export const view = <pre>\n  &emsp;\n</pre>;',
+    'export const view = <p>\n  \u2003\n</p>;',
     'export const view = <textarea>  Exact spacing  </textarea>;',
     'export const view = <div style={{ whiteSpace: \'pre-wrap\' }}>\n  Exact spacing </div>;',
     'export const view = <InteractiveText><b>Read</b>{\' \'}<em>on</em>{\' \'}!</InteractiveText>;',
@@ -141,6 +143,17 @@ test('preserves significant JSX whitespace, including inside InteractiveText', a
     assert.deepEqual(getLayoutRules(result), [], code);
     assert.deepEqual(jsxOutput(result.output ?? code), jsxOutput(code), code);
   }
+});
+
+test('self-closes a tag if its children contain only formatting whitespace', async () => {
+  const code = 'export const view = <aside>\n  \n</aside>;';
+  const result = await lint(linter, code);
+
+  assert.deepEqual(getLayoutRules(result), ['active-book-jsx/self-closing']);
+  const fixed = await lint(formatter, code);
+
+  assert.equal(fixed.output, 'export const view = <aside />;\n');
+  assert.deepEqual(jsxOutput(fixed.output), jsxOutput(code));
 });
 
 test('reports multiline handlers and leaves direct references and simple wrappers', async () => {

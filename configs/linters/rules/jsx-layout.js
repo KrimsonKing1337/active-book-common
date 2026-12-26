@@ -327,12 +327,18 @@ export const jsxLayoutRules = (stylisticRules) => {
     'handler-group': handlerGroup,
     'closing-tag-location': withoutUnsafeSpacing(stylisticRules['jsx-closing-tag-location'], (node, sourceCode) => {
       const line = sourceCode.lines[node.loc.start.line - 1];
-      const isOnOwnLine = line.slice(0, node.loc.start.column).trim() === '';
+      const isOnOwnLine = /^[ \t]*$/u.test(line.slice(0, node.loc.start.column));
 
       return isOnOwnLine && !preservesWhitespace(node.parent);
     }),
     'sibling-spacing': withoutUnsafeSpacing(stylisticRules['jsx-newline'], (node) => {
       return node.type === 'Program' || !preservesWhitespace(node.parent);
+    }),
+    'self-closing': withoutUnsafeSpacing(stylisticRules['jsx-self-closing-comp'], (node) => {
+      // The decoded JSXText value can contain a visible space from an entity.
+      return node.parent.children.every((child) => {
+        return child.type === 'JSXText' && /^[ \t\r\n]*$/u.test(child.raw);
+      });
     }),
   };
 };

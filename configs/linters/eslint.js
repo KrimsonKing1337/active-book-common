@@ -119,7 +119,7 @@ export default defineConfig({
     'active-book-jsx/closing-tag-location': ['warn', 'line-aligned'],
     '@stylistic/jsx-first-prop-new-line': ['error', 'multiline'],
     '@stylistic/jsx-curly-brace-presence': ['error', 'never'],
-    '@stylistic/jsx-self-closing-comp': 'error',
+    'active-book-jsx/self-closing': 'error',
 
     '@typescript-eslint/no-empty-function': 'off',
     '@typescript-eslint/explicit-function-return-type': 'off',
