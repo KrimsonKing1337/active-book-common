@@ -78,9 +78,7 @@ export default defineConfig({
     'max-params': ['error', { max: 2 }],
     'no-unused-vars': 'off',
 
-    'no-unneeded-ternary': ['error', {
-      defaultAssignment: true,
-    }],
+    'no-ternary': 'error',
 
     'react-hooks/rules-of-hooks': 'error',
     'react-hooks/exhaustive-deps': 'warn',
