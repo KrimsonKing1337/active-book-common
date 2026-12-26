@@ -1,14 +1,17 @@
+const maxSingleLineImport = 100;
+
 export const rule = {
   meta: {
     type: 'layout',
     docs: {
-      description: 'Require multiline TypeScript type bodies and separate lines for three or more elements inside curly braces',
+      description: 'Require multiline type bodies, long imports and groups of three or more elements in braces',
     },
     fixable: 'whitespace',
     schema: [],
     messages: {
       multiline: 'Three or more elements must be placed on separate lines.',
       typeMultiline: 'Type members and braces must be placed on separate lines.',
+      longImport: 'Imports longer than 100 characters must be split across lines.',
     },
   },
 
@@ -21,7 +24,7 @@ export const rule = {
       opening,
       closing,
       boundaries,
-      requireMultiline,
+      messageId,
     }) => {
       const violations = boundaries.filter(([before, after]) => {
         return before.loc.end.line === after.loc.start.line;
@@ -42,12 +45,6 @@ export const rule = {
 
       const existingIndent = existingIndents.find((prefix) => /^[ \t]+$/.test(prefix));
       const elementIndent = existingIndent ?? baseIndent + '  ';
-
-      let messageId = 'multiline';
-
-      if (requireMultiline) {
-        messageId = 'typeMultiline';
-      }
 
       context.report({
         node,
@@ -83,8 +80,8 @@ export const rule = {
       });
     };
 
-    const check = (node, { elements, requireMultiline = false }) => {
-      if (!requireMultiline && elements.length < 3) {
+    const check = (node, { elements, messageId = 'multiline' }) => {
+      if (messageId === 'multiline' && elements.length < 3) {
         return;
       }
 
@@ -126,7 +123,7 @@ export const rule = {
         opening,
         closing,
         boundaries,
-        requireMultiline,
+        messageId,
       });
     };
 
@@ -153,7 +150,46 @@ export const rule = {
         opening,
         closing,
         boundaries,
-        requireMultiline: true,
+        messageId: 'typeMultiline',
+      });
+    };
+
+    const checkImport = (node) => {
+      const elements = node.specifiers.filter((specifier) => {
+        return specifier.type === 'ImportSpecifier';
+      });
+      const isSingleLine = node.loc.start.line === node.loc.end.line;
+      const isLong = isSingleLine && Array.from(sourceCode.getText(node)).length > maxSingleLineImport;
+
+      if (!isLong) {
+        check(node, { elements });
+
+        return;
+      }
+
+      if (elements.length) {
+        check(node, {
+          elements,
+          messageId: 'longImport',
+        });
+
+        return;
+      }
+
+      const from = sourceCode.getTokenBefore(node.source);
+
+      if (from?.value !== 'from') {
+        return;
+      }
+
+      const previous = sourceCode.getTokenBefore(from, { includeComments: true });
+
+      context.report({
+        node,
+        messageId: 'longImport',
+        fix(fixer) {
+          return fixer.replaceTextRange([previous.range[1], from.range[0]], '\n');
+        },
       });
     };
 
@@ -161,18 +197,12 @@ export const rule = {
       ObjectExpression: (node) => check(node, { elements: node.properties }),
       ObjectPattern: (node) => check(node, { elements: node.properties }),
 
-      ImportDeclaration: (node) => {
-        const elements = node.specifiers.filter((specifier) => {
-          return specifier.type === 'ImportSpecifier';
-        });
-
-        check(node, { elements });
-      },
+      ImportDeclaration: checkImport,
 
       ExportNamedDeclaration: (node) => check(node, { elements: node.specifiers }),
 
-      TSTypeLiteral: (node) => check(node, { elements: node.members, requireMultiline: true }),
-      TSInterfaceBody: (node) => check(node, { elements: node.body, requireMultiline: true }),
+      TSTypeLiteral: (node) => check(node, { elements: node.members, messageId: 'typeMultiline' }),
+      TSInterfaceBody: (node) => check(node, { elements: node.body, messageId: 'typeMultiline' }),
       TSMappedType: checkMappedType,
       TSEnumBody: (node) => check(node, { elements: node.members }),
     };
