@@ -6,6 +6,7 @@ import parser from '@typescript-eslint/parser';
 import importX from 'eslint-plugin-import-x';
 import reactHooks from 'eslint-plugin-react-hooks';
 
+import { maxCodeLineLength } from './line-length.js';
 import { jsxLayoutRules } from './rules/jsx-layout.js';
 import objectNewline from './rules/object-newline.js';
 
@@ -13,7 +14,14 @@ export const importOrder = {
   'newlines-between': 'always-and-inside-groups',
   groups: ['builtin', 'external', 'internal', ['parent', 'sibling', 'index']],
   pathGroupsExcludedImportTypes: ['builtin'],
+  named: {
+    import: true,
+    types: 'types-first',
+  },
 };
+
+const modulePathLineStart = String.raw`^[ \t]*(?:(?:\}[ \t]+)?from|import)[ \t]+`;
+const quotedModulePath = String.raw`(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*");?[ \t]*$`;
 
 export default defineConfig({
   extends: [js.configs.recommended, typescript.configs['flat/recommended']],
@@ -58,7 +66,8 @@ export default defineConfig({
     '@stylistic/max-len': [
       'error',
       {
-        code: 120,
+        code: maxCodeLineLength,
+        ignorePattern: modulePathLineStart + quotedModulePath,
       },
     ],
 
