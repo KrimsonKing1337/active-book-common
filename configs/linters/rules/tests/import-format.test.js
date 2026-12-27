@@ -63,20 +63,25 @@ test('leaves mixed re-exports and the ordering of same-kind imports alone', asyn
   assert.deepEqual(fixed.messages, []);
 });
 
-test('allows an import of exactly 100 characters and wraps a longer named import', async () => {
+test('allows an import of 120 characters and wraps an import of 121 characters', async () => {
   const prefix = 'import { value } from \'./';
   const suffix = '\';';
-  const exactPath = 'a'.repeat(100 - prefix.length - suffix.length);
+  const exactPath = 'a'.repeat(120 - prefix.length - suffix.length);
   const exact = prefix + exactPath + suffix;
   const tooLong = prefix + exactPath + 'a' + suffix;
+  const useImport = '\nexport { value };';
 
-  const accepted = await lint(linter, exact);
-  const rejected = await lint(linter, tooLong);
+  const accepted = await lint(linter, exact + useImport);
+  const rejected = await lint(linter, tooLong + useImport);
 
-  assert.ok(!hasLongImport(accepted));
-  assert.ok(hasLongImport(rejected));
+  assert.deepEqual(accepted.messages, []);
+  assert.ok(hasRule(rejected, '@stylistic/max-len'));
+  const wrap = rejected.messages.find(({ ruleId, messageId }) => {
+    return ruleId === 'object-newline/object-newline' && messageId === 'longImport';
+  });
+  assert.equal(wrap?.message, 'Imports longer than 120 characters must be split across lines.');
 
-  const fixed = await lint(formatter, tooLong + '\nexport { value };');
+  const fixed = await lint(formatter, tooLong + useImport);
 
   assert.match(fixed.output, /import \{\n {2}value[,\n]/u);
   assert.deepEqual(fixed.messages, []);
@@ -112,7 +117,7 @@ test('wraps default, namespace and named imports even when the path is indivisib
   assert.ok(hasRule(dynamicImport, '@stylistic/max-len'));
 });
 
-test('applies multiline formatting to three specifiers even below 100 characters', async () => {
+test('applies multiline formatting to three specifiers even below 120 characters', async () => {
   const code = [
     'import { x, y, z } from \'values\';',
     'export { x, y, z };',

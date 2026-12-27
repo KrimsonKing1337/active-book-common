@@ -1,4 +1,4 @@
-const maxSingleLineImport = 100;
+import { maxCodeLineLength } from '../line-length.js';
 
 export const rule = {
   meta: {
@@ -11,7 +11,7 @@ export const rule = {
     messages: {
       multiline: 'Three or more elements must be placed on separate lines.',
       typeMultiline: 'Type members and braces must be placed on separate lines.',
-      longImport: 'Imports longer than 100 characters must be split across lines.',
+      longImport: `Imports longer than ${maxCodeLineLength} characters must be split across lines.`,
     },
   },
 
@@ -159,7 +159,7 @@ export const rule = {
         return specifier.type === 'ImportSpecifier';
       });
       const isSingleLine = node.loc.start.line === node.loc.end.line;
-      const isLong = isSingleLine && Array.from(sourceCode.getText(node)).length > maxSingleLineImport;
+      const isLong = isSingleLine && Array.from(sourceCode.getText(node)).length > maxCodeLineLength;
 
       if (!isLong) {
         check(node, { elements });

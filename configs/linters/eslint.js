@@ -6,6 +6,7 @@ import parser from '@typescript-eslint/parser';
 import importX from 'eslint-plugin-import-x';
 import reactHooks from 'eslint-plugin-react-hooks';
 
+import { maxCodeLineLength } from './line-length.js';
 import { jsxLayoutRules } from './rules/jsx-layout.js';
 import objectNewline from './rules/object-newline.js';
 
@@ -65,7 +66,7 @@ export default defineConfig({
     '@stylistic/max-len': [
       'error',
       {
-        code: 120,
+        code: maxCodeLineLength,
         ignorePattern: modulePathLineStart + quotedModulePath,
       },
     ],
