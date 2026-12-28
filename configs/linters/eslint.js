@@ -48,6 +48,7 @@ export default defineConfig({
     '@stylistic/indent': ['error', 2],
     '@stylistic/quotes': ['error', 'single'],
     '@stylistic/object-curly-spacing': ['error', 'always'],
+    '@stylistic/operator-linebreak': ['error', 'before'],
 
     '@stylistic/curly-newline': ['error', {
       'minElements': 1,
